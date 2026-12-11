@@ -1,0 +1,31 @@
+{
+  "name": "init-service-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Init-service — веб-портал и заявочная система инжиниринговой компании РК: витрина услуг, регламент ТО, CRM-учёт заявок",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings server.js",
+    "db:init": "node --no-warnings db/init.js",
+    "db:reset": "node --no-warnings db/init.js --reset"
+  },
+  "keywords": [
+    "express",
+    "sqlite",
+    "portal",
+    "helpdesk",
+    "crm",
+    "kazakhstan"
+  ],
+  "author": "Init-service",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^2.0.2",
+    "sql.js": "^1.10.3"
+  }
+}

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Init-service — проектирование, монтаж и техническое обслуживание систем безопасности (СВН, СКУД, ОПС), ЛВС и IT-инфраструктуры объектов в Республике Казахстан.">
+  <title>Init-service — комплексная безопасность и IT-инфраструктура объектов в Казахстане</title>
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EIS%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS (CDN) с фирменной палитрой -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            graphite: '#0F172A',
+            panel: '#1E293B',
+            workarea: '#F8FAFC',
+            accent: '#2563EB'
+          },
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'Arial', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Иконки Lucide -->
+  <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Фирменные стили (после Tailwind, чтобы перекрывать утилиты) -->
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-workarea text-slate-900 antialiased">
+
+  <div id="toast-root"></div>
+
+  <!-- ======================= ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ ======================= -->
+  <header class="nav-shell fixed inset-x-0 top-0 z-50">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex h-[72px] items-center justify-between gap-3">
+
+        <a href="#hero" class="flex shrink-0 items-center gap-3">
+          <span class="logo-mark flex h-10 w-10 items-center justify-center rounded-xl text-[17px] font-extrabold text-white">IS</span>
+          <span class="leading-tight">
+            <span class="block text-[17px] font-bold tracking-tight text-white">Init-service</span>
+            <span class="block text-[10px] uppercase tracking-[0.16em] text-slate-400">Security &amp; IT Infrastructure</span>
+          </span>
+        </a>
+
+        <nav class="hidden items-center gap-7 text-[14px] font-medium lg:flex">
+          <a href="#services" data-spy class="nav-link" data-i18n="nav.services">Услуги и решения</a>
+          <a href="#cases" data-spy class="nav-link" data-i18n="nav.cases">Объекты и кейсы</a>
+          <a href="#regulations" data-spy class="nav-link" data-i18n="nav.regulations">Регламент ТО</a>
+          <a href="#request" data-spy class="nav-link" data-i18n="nav.request">Подать заявку</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <div class="hidden items-center gap-1 rounded-lg border border-white/15 bg-white/5 p-1 sm:flex" role="group" aria-label="Язык интерфейса">
+            <button type="button" data-lang="ru" class="lang-btn">RU</button>
+            <button type="button" data-lang="kz" class="lang-btn">KZ</button>
+          </div>
+
+          <a href="tel:+77017303030" class="btn btn-outline-light btn-sm hidden md:inline-flex">
+            <i data-lucide="phone-call" class="w-4 h-4"></i>
+            <span data-i18n="cta.call">Вызвать инженера</span>
+          </a>
+
+          <a href="/login" class="btn btn-primary btn-sm">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span class="hidden sm:inline" data-i18n="nav.cabinet">Кабинет диспетчера</span>
+          </a>
+
+          <button type="button" id="mobile-menu-button" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-slate-200 transition hover:bg-white/10 lg:hidden" aria-label="Меню">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden border-t border-white/10 bg-graphite lg:hidden">
+      <nav class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-[15px]">
+        <a href="#services" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/10" data-mobile-link data-i18n="nav.services">Услуги и решения</a>
+        <a href="#cases" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/10" data-mobile-link data-i18n="nav.cases">Объекты и кейсы</a>
+        <a href="#regulations" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/10" data-mobile-link data-i18n="nav.regulations">Регламент ТО</a>
+        <a href="#request" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/10" data-mobile-link data-i18n="nav.request">Подать заявку</a>
+        <a href="#track" class="rounded-lg px-3 py-2.5 text-slate-200 hover:bg-white/10" data-mobile-link data-i18n="track.title">Отслеживание статуса заявки</a>
+        <div class="mt-2 flex items-center gap-2 px-3">
+          <a href="tel:+77017303030" class="btn btn-outline-light btn-sm flex-1">
+            <i data-lucide="phone-call" class="w-4 h-4"></i>
+            <span data-i18n="cta.call">Вызвать инженера</span>
+          </a>
+          <div class="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 p-1">
+            <button type="button" data-lang="ru" class="lang-btn">RU</button>
+            <button type="button" data-lang="kz" class="lang-btn">KZ</button>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ================================= -->
+    <section id="hero" class="hero-surface relative overflow-hidden pt-[72px]">
+      <div class="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <div class="grid items-center gap-12 lg:grid-cols-12">
+
+          <div class="lg:col-span-7">
+            <span class="badge badge-dark">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              Казахстан · Астана · Алматы · Актобе · Шымкент · Атырау
+            </span>
+
+            <h1 class="mt-5 text-3xl font-extrabold leading-[1.14] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+              <span data-i18n="hero.title">Init-service —</span>
+              <span class="text-blue-400" data-i18n="hero.accent">комплексная безопасность</span>
+              <span data-i18n="hero.titleEnd">и IT-инфраструктура объектов в Казахстане</span>
+            </h1>
+
+            <p class="mt-5 max-w-2xl text-[15px] leading-relaxed text-slate-300" data-i18n="hero.desc">
+              Проектируем, монтируем и обслуживаем системы СВН, ЛВС, СКУД и ОПС. Инженерные бригады в Астане, Алматы,
+              Актобе, Шымкенте и Атырау. Работаем с корпоративным сектором и по государственному заказу РК.
+            </p>
+
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href="#request" class="btn btn-primary">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                <span data-i18n="cta.request">Оставить заявку на выезд</span>
+              </a>
+              <a href="#regulations" class="btn btn-outline-light">
+                <i data-lucide="list-checks" class="w-4 h-4"></i>
+                <span data-i18n="cta.regulations">Открыть регламент ТО</span>
+              </a>
+            </div>
+
+            <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-slate-400">
+              <span class="inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i><span data-i18n="hero.trust1">Соответствие СН РК / СТ РК</span></span>
+              <span class="inline-flex items-center gap-1.5"><i data-lucide="clock" class="w-4 h-4 text-blue-400"></i><span data-i18n="hero.trust2">Аварийная служба 24/7</span></span>
+              <span class="inline-flex items-center gap-1.5"><i data-lucide="file-check-2" class="w-4 h-4 text-amber-300"></i><span data-i18n="hero.trust3">Электронный учёт заявок</span></span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              <div class="stat-card">
+                <div class="flex items-center gap-3">
+                  <span class="icon-tile icon-tile-dark"><i data-lucide="building-2" class="w-5 h-5"></i></span>
+                  <div>
+                    <div class="text-2xl font-extrabold text-white"><span id="stat-objects">120</span>+</div>
+                    <div class="text-[12.5px] text-slate-400" data-i18n="hero.statObjectsLabel">объектов на ТО</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stat-card">
+                <div class="flex items-center gap-3">
+                  <span class="icon-tile icon-tile-dark"><i data-lucide="timer" class="w-5 h-5"></i></span>
+                  <div>
+                    <div class="text-2xl font-extrabold text-white">от <span id="stat-response">2</span> ч</div>
+                    <div class="text-[12.5px] text-slate-400" data-i18n="hero.statResponseLabel">выезд по городу</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stat-card">
+                <div class="flex items-center gap-3">
+                  <span class="icon-tile icon-tile-dark"><i data-lucide="calendar-check" class="w-5 h-5"></i></span>
+                  <div>
+                    <div class="text-2xl font-extrabold text-white">с <span id="stat-founding">2018</span></div>
+                    <div class="text-[12.5px] text-slate-400" data-i18n="hero.statSinceLabel">работаем по РК</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="relative border-t border-white/10 bg-black/20">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-[12px] text-slate-400 sm:px-6 lg:px-8">
+          <span class="inline-flex items-center gap-2">
+            <i data-lucide="badge-check" class="w-4 h-4 text-blue-400"></i>
+            ТОО «Init-service» · БИН <span id="hero-bin" class="font-mono text-slate-300">180540034512</span>
+          </span>
+          <span class="hidden items-center gap-2 sm:inline-flex">
+            <i data-lucide="phone" class="w-4 h-4 text-blue-400"></i>
+            <span id="hero-phone">+7 (7172) 77-30-30</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <i data-lucide="clock-4" class="w-4 h-4 text-blue-400"></i>
+            <span id="hero-hours">Пн–Пт 09:00–18:00, аварийная служба 24/7</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== НАПРАВЛЕНИЯ И УСЛУГИ ========================= -->
+    <section id="services" class="border-b border-slate-200 bg-white py-16 lg:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div class="max-w-2xl fade-up">
+            <span class="text-[12px] font-bold uppercase tracking-[0.16em] text-accent">01 · Services</span>
+            <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="services.title">Направления и услуги</h2>
+            <p class="mt-3 text-[15px] leading-relaxed text-slate-600" data-i18n="services.lead">
+              Пять ключевых направлений: от проектирования до абонентского сопровождения и регламентного ТО по нормам Республики Казахстан.
+            </p>
+          </div>
+          <a href="#request" class="btn btn-outline btn-sm fade-up">
+            <i data-lucide="calculator" class="w-4 h-4"></i>
+            <span data-i18n="request.submit">Отправить заявку</span>
+          </a>
+        </div>
+
+        <!-- Скелетон на время загрузки -->
+        <div id="services-skeleton" class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="h-64 animate-pulse rounded-2xl bg-slate-100"></div>
+          <div class="h-64 animate-pulse rounded-2xl bg-slate-100"></div>
+          <div class="h-64 animate-pulse rounded-2xl bg-slate-100"></div>
+        </div>
+
+        <!-- Карточки направлений (рендер из /api/services) -->
+        <div id="services-grid" class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================= ОБЪЕКТЫ И КЕЙСЫ ========================== -->
+    <section id="cases" class="bg-workarea py-16 lg:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl fade-up">
+          <span class="text-[12px] font-bold uppercase tracking-[0.16em] text-accent">02 · Portfolio</span>
+          <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="cases.title">Реализованные объекты</h2>
+          <p class="mt-3 text-[15px] leading-relaxed text-slate-600" data-i18n="cases.lead">
+            Более 120 объектов на обслуживании. Фильтруйте кейсы по типу системы и отрасли заказчика.
+          </p>
+        </div>
+
+        <div class="mt-8 space-y-3 fade-up">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="w-full text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:w-[92px]">Система</span>
+            <div id="cases-system-filters" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="w-full text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:w-[92px]">Отрасль</span>
+            <div id="cases-industry-filters" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div id="cases-grid" class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
+
+        <div id="cases-empty" class="mt-8 hidden rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
+          <i data-lucide="search-x" class="mx-auto mb-2 h-7 w-7 text-slate-400"></i>
+          <p class="text-[14px]" data-i18n="cases.empty">По выбранным фильтрам кейсы не найдены</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== РЕГЛАМЕНТ ТО И ЧЕК-ЛИСТ ======================= -->
+    <section id="regulations" class="border-y border-slate-200 bg-white py-16 lg:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl fade-up">
+          <span class="text-[12px] font-bold uppercase tracking-[0.16em] text-accent">03 · Regulations</span>
+          <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="regulations.title">Регламент сопровождения систем (ТО)</h2>
+          <p class="mt-3 text-[15px] leading-relaxed text-slate-600" data-i18n="regulations.lead">
+            Многоуровневый справочник регламентных работ: выберите подсистему и периодичность, включите режим чек-листа
+            и сформируйте протокол осмотра объекта.
+          </p>
+        </div>
+
+        <!-- Панель фильтров -->
+        <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 lg:p-5 fade-up">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="w-full text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:w-[92px]">Системы</span>
+            <div id="reg-system-filters" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="mt-4 grid gap-3 lg:grid-cols-[minmax(0,250px)_minmax(0,1fr)_auto]">
+            <div>
+              <label class="field-label" for="reg-periodicity" data-i18n="regulations.periodicity">Периодичность</label>
+              <select id="reg-periodicity" class="input-field">
+                <option value="all">Все периодичности</option>
+                <option value="TO1">Еженедельно (ТО-1)</option>
+                <option value="TO2">Ежемесячно (ТО-2)</option>
+                <option value="TO3">Ежеквартально (ТО-3)</option>
+                <option value="TO4">Ежегодно (ТО-4)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="reg-search">&nbsp;</label>
+              <div class="relative">
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400"></i>
+                <input id="reg-search" type="search" class="input-field pl-9" placeholder="Живой поиск по названию работы" data-i18n-placeholder="regulations.search">
+              </div>
+            </div>
+            <div class="flex items-end">
+              <button type="button" id="checklist-toggle" class="btn btn-outline w-full lg:w-auto">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                <span id="checklist-toggle-label" data-i18n="regulations.checklistOn">Включить режим чек-листа</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-slate-500">
+            <span id="reg-count">Найдено пунктов: —</span>
+            <div class="flex gap-1">
+              <button type="button" id="checklist-all" class="btn btn-ghost btn-sm hidden">
+                <i data-lucide="check-check" class="w-4 h-4"></i>
+                <span data-i18n="regulations.selectAll">Отметить все</span>
+              </button>
+              <button type="button" id="checklist-reset" class="btn btn-ghost btn-sm hidden">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span data-i18n="regulations.reset">Сбросить отметки</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Панель объекта и прогресс (только в режиме чек-листа) -->
+        <div id="checklist-panel" class="mt-4 hidden rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label class="field-label" for="checklist-object" data-i18n="regulations.object">Объект осмотра</label>
+              <input id="checklist-object" class="input-field" placeholder="БЦ «Astana Trade Center»">
+            </div>
+            <div>
+              <label class="field-label" for="checklist-city" data-i18n="regulations.city">Город</label>
+              <select id="checklist-city" class="input-field"></select>
+            </div>
+            <div>
+              <label class="field-label" for="checklist-engineer" data-i18n="regulations.engineer">Инженер</label>
+              <input id="checklist-engineer" class="input-field" placeholder="Нурланов Т.А.">
+            </div>
+            <div>
+              <label class="field-label" for="checklist-request" data-i18n="regulations.requestNo">Номер заявки (необязательно)</label>
+              <input id="checklist-request" class="input-field font-mono" placeholder="REQ-2026-0142">
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-slate-700">
+              <span>
+                <span data-i18n="regulations.progress">Выполнено</span>:
+                <span id="progress-text" class="text-accent">0 из 0 пунктов — 0%</span>
+              </span>
+              <span id="progress-badge" class="badge badge-neutral">0%</span>
+            </div>
+            <div class="progress-track mt-2">
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Список регламентных операций -->
+        <div id="regulations-list" class="mt-5 space-y-3"></div>
+
+        <div id="regulations-empty" class="mt-5 hidden rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
+          <i data-lucide="search-x" class="mx-auto mb-2 h-7 w-7 text-slate-400"></i>
+          <p class="text-[14px]" data-i18n="regulations.empty">По вашему запросу пунктов регламента не найдено</p>
+        </div>
+
+        <!-- Формирование протокола осмотра -->
+        <div id="checklist-actions" class="mt-5 hidden flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end">
+          <div class="flex-1">
+            <label class="field-label" for="checklist-defects" data-i18n="regulations.defects">Выявленные дефекты и замечания</label>
+            <textarea id="checklist-defects" rows="2" class="input-field" placeholder="Камера № 37 — расфокусировка объектива; требуется замена АКБ шлейфа № 4"></textarea>
+          </div>
+          <button type="button" id="generate-protocol" class="btn btn-primary">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span data-i18n="regulations.protocol">Сформировать протокол осмотра</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== ФОРМА ЗАЯВКИ И ОТСЛЕЖИВАНИЕ ================== -->
+    <section id="request" class="bg-workarea py-16 lg:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl fade-up">
+          <span class="text-[12px] font-bold uppercase tracking-[0.16em] text-accent">04 · Request</span>
+          <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" data-i18n="request.title">Подать заявку на обслуживание или аудит</h2>
+          <p class="mt-3 text-[15px] leading-relaxed text-slate-600" data-i18n="request.lead">
+            Заявка регистрируется в диспетчерской службе, номер присваивается автоматически.
+            Срочные обращения по SLA — реакция в течение 2 часов.
+          </p>
+        </div>
+
+        <div class="mt-8 grid gap-6 lg:grid-cols-12">
+
+          <!-- ------------------------- Форма ------------------------- -->
+          <form id="request-form" class="card p-5 lg:col-span-8 lg:p-7" novalidate enctype="multipart/form-data">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-[15px] font-bold text-slate-900" data-i18n="request.clientType">Тип клиента</h3>
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <label class="cursor-pointer">
+                  <input type="radio" name="client_type" value="legal" class="peer sr-only" checked>
+                  <span class="block rounded-lg px-3.5 py-2 text-[12.5px] font-semibold text-slate-600 transition peer-checked:bg-white peer-checked:text-accent peer-checked:shadow-sm" data-i18n="request.legal">Юридическое лицо (ТОО / АО / ИП)</span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="client_type" value="individual" class="peer sr-only">
+                  <span class="block rounded-lg px-3.5 py-2 text-[12.5px] font-semibold text-slate-600 transition peer-checked:bg-white peer-checked:text-accent peer-checked:shadow-sm" data-i18n="request.individual">Физическое лицо</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Реквизиты юридического лица -->
+            <div id="legal-fields" class="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="field-label" for="company_name" data-i18n="request.company">Наименование организации</label>
+                <input id="company_name" name="company_name" class="input-field" placeholder="ТОО «Astana Trade Center»">
+                <p class="field-error" id="error-company_name"></p>
+              </div>
+              <div>
+                <label class="field-label" for="bin" data-i18n="request.bin">БИН (12 цифр)</label>
+                <input id="bin" name="bin" class="input-field font-mono" inputmode="numeric" placeholder="180540034512" maxlength="12">
+                <p class="field-hint">БИН юридического лица Республики Казахстан</p>
+                <p class="field-error" id="error-bin"></p>
+              </div>
+            </div>
+
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="field-label" for="contact_person" data-i18n="request.contact">Контактное лицо</label>
+                <input id="contact_person" name="contact_person" class="input-field" placeholder="Ахметов Данияр">
+                <p class="field-error" id="error-contact_person"></p>
+              </div>
+              <div>
+                <label class="field-label" for="phone" data-i18n="request.phone">Телефон</label>
+                <input id="phone" name="phone" class="input-field font-mono" inputmode="tel" placeholder="+7 (701) 234-56-78">
+                <p class="field-error" id="error-phone"></p>
+              </div>
+              <div>
+                <label class="field-label" for="email" data-i18n="request.email">E-mail</label>
+                <input id="email" name="email" type="email" class="input-field" placeholder="client@company.kz">
+                <p class="field-error" id="error-email"></p>
+              </div>
+              <div>
+                <label class="field-label" for="city" data-i18n="request.city">Город объекта</label>
+                <select id="city" name="city" class="input-field">
+                  <option value="">— выберите город —</option>
+                  <option>Астана</option>
+                  <option>Алматы</option>
+                  <option>Актобе</option>
+                  <option>Шымкент</option>
+                  <option>Атырау</option>
+                  <option>Караганда</option>
+                  <option>Тараз</option>
+                  <option>Костанай</option>
+                </select>
+                <p class="field-error" id="error-city"></p>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="field-label" for="address" data-i18n="request.address">Адрес объекта</label>
+                <input id="address" name="address" class="input-field" placeholder="г. Астана, пр. Мангилик Ел, 55/8">
+              </div>
+              <div>
+                <label class="field-label" for="object_name" data-i18n="request.object">Название объекта</label>
+                <input id="object_name" name="object_name" class="input-field" placeholder="БЦ «Astana Trade Center»">
+              </div>
+              <div>
+                <label class="field-label" for="system_code" data-i18n="request.system">Система</label>
+                <select id="system_code" name="system_code" class="input-field">
+                  <option value="">— выберите систему —</option>
+                  <option value="СВН">СВН — видеонаблюдение</option>
+                  <option value="ЛВС">ЛВС — локальные сети</option>
+                  <option value="СКУД">СКУД — контроль доступа</option>
+                  <option value="ОПС">ОПС — охранно-пожарная сигнализация</option>
+                  <option value="IT">IT — аутсорсинг и ИБ</option>
+                  <option value="Комплексный аудит">Комплексный аудит</option>
+                </select>
+                <p class="field-error" id="error-system_code"></p>
+              </div>
+              <div>
+                <label class="field-label" for="request_type" data-i18n="request.type">Тип обращения</label>
+                <select id="request_type" name="request_type" class="input-field">
+                  <option value="">— выберите тип —</option>
+                  <option value="to_planned">Плановое регламентное ТО</option>
+                  <option value="emergency">Аварийный сбой / диагностика</option>
+                  <option value="design_install">Проектирование и монтаж</option>
+                  <option value="consultation">Консультация инженера</option>
+                </select>
+                <p class="field-error" id="error-request_type"></p>
+              </div>
+              <div>
+                <label class="field-label" for="desired_date" data-i18n="request.date">Желаемая дата выезда</label>
+                <input id="desired_date" name="desired_date" type="date" class="input-field">
+              </div>
+              <div class="flex items-end pb-2">
+                <label class="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-slate-700">
+                  <input type="checkbox" id="priority_urgent" class="h-4 w-4 rounded border-slate-300 text-accent focus:ring-accent">
+                  <span data-i18n="request.urgent">Срочный выезд (SLA 2 часа)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <label class="field-label" for="description" data-i18n="request.desc">Описание задачи или неисправности</label>
+              <textarea id="description" name="description" rows="4" class="input-field" placeholder="Не работают 9 камер на 3 этаже, NVR перезагружается, отсутствует архив за 2 ноября"></textarea>
+              <p class="field-error" id="error-description"></p>
+            </div>
+
+            <div class="mt-4">
+              <label class="field-label" for="attachment" data-i18n="request.file">Приложить файл (схема, фото дефекта)</label>
+              <input id="attachment" name="attachment" type="file" class="block w-full cursor-pointer rounded-xl border border-slate-300 bg-white p-2 text-[13px] text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-[12.5px] file:font-semibold file:text-slate-700 hover:file:bg-slate-200" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.dwg,.dxf,.zip">
+              <p class="field-hint">JPG, PNG, PDF, DOCX, DWG, ZIP — до 5 МБ</p>
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+              <p class="max-w-sm text-[12px] leading-relaxed text-slate-500">
+                Отправляя форму, вы соглашаетесь на обработку персональных данных в соответствии с законодательством РК.
+              </p>
+              <button type="submit" id="request-submit" class="btn btn-primary">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span id="request-submit-label" data-i18n="request.submit">Отправить заявку</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- ------------------- Боковая информация ------------------- -->
+          <aside class="space-y-4 lg:col-span-4">
+            <div class="card p-5">
+              <h3 class="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+                <i data-lucide="route" class="w-4 h-4 text-accent"></i>
+                <span data-i18n="request.sideTitle">Что происходит после отправки</span>
+              </h3>
+              <ul class="mt-4 space-y-3 text-[13px] leading-relaxed text-slate-600">
+                <li class="flex gap-2.5">
+                  <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-accent">1</span>
+                  <span data-i18n="request.side1">Заявке присваивается уникальный номер REQ-ГГГГ-НННН</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-accent">2</span>
+                  <span data-i18n="request.side2">Диспетчер подтверждает заявку и назначает инженера</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-accent">3</span>
+                  <span data-i18n="request.side3">Статус заявки можно отслеживать по номеру на портале</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+              <div class="flex items-center gap-2 text-[13px] font-bold text-amber-900">
+                <i data-lucide="alarm-clock" class="w-4 h-4"></i>
+                <span data-i18n="request.sideSla">Нормативное время реакции</span>
+              </div>
+              <div class="mt-2 text-[13px] leading-relaxed text-amber-900/80">
+                Срочный выезд — <b id="sla-urgent-text">2 часа</b><br>
+                Плановые работы — до <b id="sla-normal-text">24 часов</b> на согласование графика.
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h3 class="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+                <i data-lucide="building" class="w-4 h-4 text-accent"></i>
+                <span data-i18n="request.sideRekvizity">Реквизиты для договора</span>
+              </h3>
+              <dl class="mt-3 space-y-1.5 text-[12.5px] text-slate-600">
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">БИН</dt><dd class="font-mono" id="side-bin">180540034512</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">ИИК</dt><dd class="font-mono text-[11.5px]" id="side-iik">KZ276010111000123456</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">БИК</dt><dd class="font-mono" id="side-bik">HSBKKZKX</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-slate-500">E-mail</dt><dd id="side-email">dispatcher@init-service.kz</dd></div>
+              </dl>
+            </div>
+          </aside>
+        </div>
+
+        <!-- ------------------ Отслеживание статуса ------------------ -->
+        <div id="track" class="card mt-8 scroll-mt-24 p-5 lg:p-7">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h3 class="flex items-center gap-2 text-[16px] font-bold text-slate-900">
+                <i data-lucide="search-check" class="w-4.5 h-4.5 text-accent"></i>
+                <span data-i18n="track.title">Отслеживание статуса заявки</span>
+              </h3>
+              <p class="mt-1.5 text-[13px] text-slate-500" data-i18n="track.lead">Введите номер заявки, полученный после отправки формы</p>
+            </div>
+            <form id="track-form" class="flex w-full gap-2 sm:max-w-md">
+              <input id="track-input" class="input-field font-mono" placeholder="REQ-2026-0142" data-i18n-placeholder="track.placeholder" autocomplete="off">
+              <button type="submit" class="btn btn-primary">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                <span class="hidden sm:inline" data-i18n="track.button">Проверить статус</span>
+              </button>
+            </form>
+          </div>
+          <div id="track-result" class="mt-5"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <!-- ================================== FOOTER ============================== -->
+  <footer class="relative overflow-hidden bg-graphite text-slate-300">
+    <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+
+        <div>
+          <div class="flex items-center gap-3">
+            <span class="logo-mark flex h-10 w-10 items-center justify-center rounded-xl text-[17px] font-extrabold text-white">IS</span>
+            <span class="leading-tight">
+              <span class="block text-[16px] font-bold text-white">Init-service</span>
+              <span class="block text-[10px] uppercase tracking-[0.16em] text-slate-500">Security &amp; IT Infrastructure</span>
+            </span>
+          </div>
+          <p class="mt-4 text-[13px] leading-relaxed text-slate-400" data-i18n="footer.about">
+            Инжиниринговая и IT-компания: системы безопасности, сети и абонентское обслуживание объектов в Республике Казахстан.
+          </p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <span class="badge badge-dark">СН РК / СТ РК</span>
+            <span class="badge badge-dark">24/7</span>
+            <span class="badge badge-dark">с 2018 года</span>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500" data-i18n="footer.services">Направления</h4>
+          <ul class="mt-4 space-y-2 text-[13.5px]">
+            <li><a href="#services" class="transition hover:text-white">СВН — видеонаблюдение</a></li>
+            <li><a href="#services" class="transition hover:text-white">ЛВС — локальные сети</a></li>
+            <li><a href="#services" class="transition hover:text-white">СКУД — контроль доступа</a></li>
+            <li><a href="#services" class="transition hover:text-white">ОПС — охранно-пожарная сигнализация</a></li>
+            <li><a href="#services" class="transition hover:text-white">IT — аутсорсинг и безопасность</a></li>
+            <li><a href="#regulations" class="transition hover:text-white">Регламент ТО и чек-листы</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500" data-i18n="footer.cities">География</h4>
+          <ul class="mt-4 space-y-2 text-[13.5px]">
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i>Астана — головной офис</li>
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i>Алматы</li>
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i>Актобе</li>
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i>Шымкент</li>
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i>Атырау</li>
+            <li class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-500"></i>Караганда, Тараз, Костанай</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500" data-i18n="footer.contacts">Контакты и реквизиты</h4>
+          <ul class="mt-4 space-y-2.5 text-[13px]">
+            <li class="flex items-start gap-2">
+              <i data-lucide="phone" class="mt-0.5 w-4 h-4 shrink-0 text-blue-400"></i>
+              <span>
+                Диспетчерская: <a href="tel:+77017303030" class="text-white hover:underline" id="footer-phone">+7 (701) 730-30-30</a><br>
+                Офис: <a href="tel:+77172773030" class="text-slate-300 hover:text-white" id="footer-office-phone">+7 (7172) 77-30-30</a>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i data-lucide="mail" class="mt-0.5 w-4 h-4 shrink-0 text-blue-400"></i>
+              <a href="mailto:dispatcher@init-service.kz" class="hover:text-white" id="footer-email">dispatcher@init-service.kz</a>
+            </li>
+            <li class="flex items-start gap-2">
+              <i data-lucide="map-pinned" class="mt-0.5 w-4 h-4 shrink-0 text-blue-400"></i>
+              <span id="footer-address">010000, Республика Казахстан, г. Астана, район Есиль, ул. Достык, 5, БЦ «Isker», офис 704</span>
+            </li>
+          </ul>
+
+          <div class="mt-4 rounded-xl border border-white/10 bg-white/5 p-3.5 text-[11.5px] leading-relaxed text-slate-400">
+            <div class="font-semibold text-slate-300">ТОО «Init-service»</div>
+            <div>БИН <span class="font-mono text-slate-300" id="footer-bin">180540034512</span></div>
+            <div>ИИК <span class="font-mono text-slate-300" id="footer-iik">KZ276010111000123456</span></div>
+            <div>БИК <span class="font-mono text-slate-300" id="footer-bik">HSBKKZKX</span> · АО «Народный Банк Казахстана»</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-[12px] text-slate-500">
+        <span>© <span id="footer-year">2026</span> ТОО «Init-service». <span data-i18n="footer.rights">Все права защищены.</span></span>
+        <span class="flex items-center gap-4">
+          <a href="/login" class="transition hover:text-slate-300" data-i18n="nav.cabinet">Кабинет диспетчера</a>
+          <span class="hidden sm:inline">Астана · Казахстан</span>
+        </span>
+      </div>
+    </div>
+  </footer>
+  <!-- ============================ МОДАЛЬНЫЕ ОКНА ========================== -->
+
+  <!-- Карточка направления -->
+  <div id="service-modal" class="modal-layer" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+        <div class="flex items-center gap-3">
+          <span class="icon-tile" id="service-modal-icon"><i data-lucide="shield" class="w-5 h-5"></i></span>
+          <div>
+            <span class="badge badge-system" id="service-modal-code">СВН</span>
+            <h3 class="mt-1.5 text-[18px] font-bold leading-tight text-slate-900" id="service-modal-title">Системы видеонаблюдения</h3>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-square" data-modal-close aria-label="Закрыть">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5">
+        <p class="text-[14px] leading-relaxed text-slate-600" id="service-modal-desc"></p>
+
+        <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div class="text-[11.5px] font-bold uppercase tracking-[0.1em] text-slate-500" data-i18n="services.scope">Перечень работ</div>
+          <ul id="service-modal-scope" class="mt-2.5 grid gap-1.5 text-[13.5px] text-slate-700 sm:grid-cols-2"></ul>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+          <div>
+            <div class="text-[12px] text-slate-500" data-i18n="services.price">Базовый тариф</div>
+            <div class="text-[18px] font-extrabold text-slate-900" id="service-modal-price">—</div>
+          </div>
+          <div class="text-[12px] text-slate-500" id="service-modal-unit">объект/мес</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 p-4">
+        <button type="button" class="btn btn-outline" data-modal-close>Закрыть</button>
+        <button type="button" class="btn btn-primary" id="service-modal-order">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span data-i18n="services.order">Заказать расчёт по этому направлению</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Успешная отправка заявки -->
+  <div id="success-modal" class="modal-layer" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-panel max-w-lg">
+      <div class="p-6 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <i data-lucide="check-circle-2" class="h-7 w-7"></i>
+        </div>
+        <h3 class="mt-4 text-[19px] font-bold text-slate-900">Заявка зарегистрирована</h3>
+        <p class="mt-2 text-[13px] text-slate-600">Номер вашей заявки в системе диспетчерской службы:</p>
+
+        <div class="mt-3 flex items-center justify-center gap-2">
+          <span id="success-number" class="rounded-lg bg-graphite px-4 py-2 font-mono text-[16px] font-bold text-white">REQ-2026-0142</span>
+          <button type="button" id="success-copy" class="btn btn-outline btn-square" title="Скопировать номер">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <p class="mt-4 text-[12.5px] leading-relaxed text-slate-500">
+          Диспетчер подтвердит заявку в течение нормативного времени реакции SLA.
+          Сохраните номер — по нему можно отслеживать статус обработки.
+        </p>
+
+        <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <button type="button" class="btn btn-primary" id="success-track">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            Отследить статус
+          </button>
+          <button type="button" class="btn btn-outline" data-modal-close>Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Протокол осмотра -->
+  <div id="protocol-modal" class="modal-layer" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-panel-wide">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+        <div>
+          <h3 class="text-[17px] font-bold text-slate-900">Протокол осмотра объекта</h3>
+          <p class="mt-1 text-[12.5px] text-slate-500" id="protocol-subtitle">—</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-square" data-modal-close aria-label="Закрыть">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="protocol-body" class="scrollbar-thin max-h-[62vh] overflow-y-auto p-5"></div>
+      <div class="flex flex-wrap justify-end gap-2 border-t border-slate-100 p-4">
+        <button type="button" class="btn btn-outline" data-modal-close>Закрыть</button>
+        <button type="button" class="btn btn-primary" id="protocol-print">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          Печать / сохранить PDF
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- Подключение скриптов портала -->
+  <script src="/js/i18n.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/portal.js"></script>
+  <script src="/js/checklist.js"></script>
+  <script src="/js/request-form.js"></script>
+</body>
+</html>

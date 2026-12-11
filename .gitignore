@@ -1,0 +1,21 @@
+# Зависимости
+node_modules/
+
+# База данных SQLite и её служебные файлы
+data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Загруженные пользователями файлы (схемы, фото дефектов)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Логи и служебные файлы ОС
+logs/
+npm-debug.log*
+*.log
+Thumbs.db
+.DS_Store
+.env

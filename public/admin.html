@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Кабинет диспетчера — Init-service</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='28' font-weight='bold' fill='white' text-anchor='middle'%3EIS%3C/text%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { graphite: '#0F172A', panel: '#1E293B', workarea: '#F8FAFC', accent: '#2563EB' },
+          fontFamily: { sans: ['Inter', 'Segoe UI', 'Arial', 'sans-serif'], mono: ['JetBrains Mono', 'Consolas', 'monospace'] }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin-shell min-h-screen bg-slate-100 text-slate-900 antialiased">
+
+  <div id="toast-root"></div>
+
+  <div id="admin-loading" class="fixed inset-0 z-[130] flex items-center justify-center bg-graphite">
+    <div class="text-center">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-accent font-extrabold text-white">IS</div>
+      <p class="mt-4 text-[13px] text-slate-300">Проверка прав доступа...</p>
+    </div>
+  </div>
+
+  <div class="flex min-h-screen">
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/10 bg-graphite lg:flex">
+      <div class="flex h-[72px] items-center gap-3 border-b border-white/10 px-5">
+        <span class="logo-mark flex h-9 w-9 items-center justify-center rounded-lg text-[15px] font-extrabold text-white">IS</span>
+        <span class="leading-tight">
+          <span class="block text-[14.5px] font-bold text-white">Init-service</span>
+          <span class="block text-[9.5px] uppercase tracking-[0.14em] text-slate-500">Dispatcher CRM</span>
+        </span>
+      </div>
+
+      <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 scrollbar-thin">
+        <button type="button" class="sidebar-link is-active" data-view="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Дашборд (Сводка)</span>
+        </button>
+        <button type="button" class="sidebar-link" data-view="requests">
+          <i data-lucide="clipboard-list"></i><span>Управление заявками</span>
+          <span id="sidebar-new-badge" class="ml-auto hidden rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">0</span>
+        </button>
+        <button type="button" class="sidebar-link" data-view="regulations">
+          <i data-lucide="list-checks"></i><span>Редактор регламентов</span>
+        </button>
+        <button type="button" class="sidebar-link" data-view="reports">
+          <i data-lucide="file-spreadsheet"></i><span>Отчёты и выгрузка</span>
+        </button>
+        <button type="button" class="sidebar-link" data-view="settings">
+          <i data-lucide="settings"></i><span>Настройки портала</span>
+        </button>
+
+        <div class="mt-4 border-t border-white/10 pt-4">
+          <a href="/" class="sidebar-link" target="_blank" rel="noopener">
+            <i data-lucide="external-link"></i><span>Публичный портал</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="border-t border-white/10 p-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent/20 text-[12px] font-bold text-blue-300" id="user-initials">АЖ</span>
+          <div class="min-w-0">
+            <div class="truncate text-[13px] font-semibold text-white" id="sidebar-user-name">—</div>
+            <div class="truncate text-[11px] text-slate-500" id="sidebar-user-role">—</div>
+          </div>
+        </div>
+        <button type="button" id="logout-button" class="btn btn-outline-light btn-sm mt-3 w-full">
+          <i data-lucide="log-out" class="w-4 h-4"></i>Выйти
+        </button>
+      </div>
+    </aside>
+    <!-- ============================ CONTENT ============================ -->
+    <div class="min-w-0 flex-1">
+
+      <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="flex h-[72px] flex-wrap items-center justify-between gap-3 px-4 lg:px-6">
+          <div>
+            <h1 class="text-[17px] font-bold text-slate-900" id="view-title">Дашборд (Сводка)</h1>
+            <p class="text-[12px] text-slate-500" id="view-subtitle">Ключевые показатели службы технического обслуживания</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="badge badge-urgent hidden sm:inline-flex" id="header-urgent">
+              <i data-lucide="siren" class="w-3.5 h-3.5"></i>
+              <span id="header-urgent-text">0 срочных</span>
+            </span>
+            <span class="badge badge-neutral hidden md:inline-flex" id="header-role">admin</span>
+            <button type="button" class="btn btn-outline btn-sm" id="refresh-button">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Обновить</span>
+            </button>
+            <button type="button" id="logout-button-mobile" class="btn btn-ghost btn-sm lg:hidden">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 lg:hidden">
+          <button type="button" class="chip chip-active" data-view="dashboard">Дашборд</button>
+          <button type="button" class="chip" data-view="requests">Заявки</button>
+          <button type="button" class="chip" data-view="regulations">Регламенты</button>
+          <button type="button" class="chip" data-view="reports">Отчёты</button>
+          <button type="button" class="chip" data-view="settings">Настройки</button>
+        </div>
+      </header>
+
+      <main class="p-4 lg:p-6">
+        <!-- ---------------------------- ДАШБОРД ---------------------------- -->
+        <section id="view-dashboard" class="space-y-5">
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="kpi-card">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Новые заявки</div>
+                  <div class="mt-2 text-[28px] font-extrabold leading-none text-slate-900" id="kpi-new">—</div>
+                  <div class="mt-2 text-[11.5px] text-slate-500">Ожидают назначения диспетчера</div>
+                </div>
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-accent"><i data-lucide="inbox" class="w-5 h-5"></i></span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">В работе</div>
+                  <div class="mt-2 text-[28px] font-extrabold leading-none text-slate-900" id="kpi-progress">—</div>
+                  <div class="mt-2 text-[11.5px] text-slate-500">Назначены инженеры, выезд в графике</div>
+                </div>
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="wrench" class="w-5 h-5"></i></span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Выполнено за месяц</div>
+                  <div class="mt-2 text-[28px] font-extrabold leading-none text-slate-900" id="kpi-done">—</div>
+                  <div class="mt-2 text-[11.5px] text-slate-500">Закрытые заявки с актом работ</div>
+                </div>
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="check-circle-2" class="w-5 h-5"></i></span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="flex items-start justify-between">
+                <div>
+                  <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Среднее время реакции</div>
+                  <div class="mt-2 text-[28px] font-extrabold leading-none text-slate-900"><span id="kpi-response">—</span> <span class="text-[15px] font-bold text-slate-500">ч</span></div>
+                  <div class="mt-2 text-[11.5px] text-slate-500">От регистрации до статуса «В работе»</div>
+                </div>
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="timer" class="w-5 h-5"></i></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div class="card p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-[14px] font-bold text-slate-900">Распределение заявок по системам</h3>
+                <span class="badge badge-system">СВН · ЛВС · СКУД · ОПС · IT</span>
+              </div>
+              <div id="chart-system" class="mt-4 space-y-3"></div>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-[14px] font-bold text-slate-900">География заявок по городам РК</h3>
+                <span class="badge badge-neutral">Казахстан</span>
+              </div>
+              <div id="chart-city" class="mt-4 space-y-3"></div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
+              <h3 class="text-[14px] font-bold text-slate-900">Последние обращения</h3>
+              <button type="button" class="btn btn-outline btn-sm" data-goto="requests">
+                Все заявки<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>№ заявки</th>
+                    <th>Заказчик</th>
+                    <th>Город</th>
+                    <th>Система</th>
+                    <th>Статус</th>
+                    <th>Инженер</th>
+                    <th>Создана</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-requests"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- --------------------------- ЗАЯВКИ (CRM) --------------------------- -->
+        <section id="view-requests" class="hidden space-y-4">
+          <div class="card p-4">
+            <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,168px))_auto]">
+              <div>
+                <label class="field-label" for="filter-search">Поиск по номеру / БИН / заказчику</label>
+                <div class="relative">
+                  <i data-lucide="search" class="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400"></i>
+                  <input id="filter-search" class="input-field pl-9" placeholder="REQ-2026-0142 или 180540034512">
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="filter-status">Статус</label>
+                <select id="filter-status" class="input-field">
+                  <option value="all">Все статусы</option>
+                  <option value="new">Новая</option>
+                  <option value="in_progress">В работе</option>
+                  <option value="done">Выполнена</option>
+                  <option value="cancelled">Отменена</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="filter-system">Система</label>
+                <select id="filter-system" class="input-field">
+                  <option value="all">Все системы</option>
+                  <option>СВН</option>
+                  <option>ЛВС</option>
+                  <option>СКУД</option>
+                  <option>ОПС</option>
+                  <option>IT</option>
+                  <option>Комплексный аудит</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="filter-priority">Приоритет</label>
+                <select id="filter-priority" class="input-field">
+                  <option value="all">Все</option>
+                  <option value="urgent">Срочный выезд</option>
+                  <option value="normal">Обычный</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="filter-city">Город</label>
+                <select id="filter-city" class="input-field">
+                  <option value="all">Все города</option>
+                  <option>Астана</option>
+                  <option>Алматы</option>
+                  <option>Актобе</option>
+                  <option>Шымкент</option>
+                  <option>Атырау</option>
+                  <option>Караганда</option>
+                  <option>Тараз</option>
+                  <option>Костанай</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <button type="button" id="filter-reset" class="btn btn-outline w-full lg:w-auto">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>Сброс
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
+              <h3 class="text-[14px] font-bold text-slate-900">Все обращения <span class="ml-1 text-[12px] font-semibold text-slate-400" id="requests-count">—</span></h3>
+              <div class="flex flex-wrap gap-1.5" id="requests-status-chips"></div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>№ заявки</th>
+                    <th>Создана</th>
+                    <th>Заказчик / БИН</th>
+                    <th>Город</th>
+                    <th>Система</th>
+                    <th>Тип обращения</th>
+                    <th>Приоритет</th>
+                    <th>Статус</th>
+                    <th>Инженер</th>
+                    <th class="text-right">Стоимость</th>
+                  </tr>
+                </thead>
+                <tbody id="requests-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ----------------------- РЕДАКТОР РЕГЛАМЕНТОВ ---------------------- -->
+        <section id="view-regulations" class="hidden space-y-4">
+          <div class="card flex flex-wrap items-end gap-3 p-4">
+            <div class="min-w-[170px]">
+              <label class="field-label" for="reg-admin-system">Система</label>
+              <select id="reg-admin-system" class="input-field">
+                <option value="all">Все системы</option>
+                <option>СВН</option>
+                <option>ЛВС</option>
+                <option>СКУД</option>
+                <option>ОПС</option>
+                <option>IT</option>
+              </select>
+            </div>
+            <div class="min-w-[190px]">
+              <label class="field-label" for="reg-admin-periodicity">Периодичность</label>
+              <select id="reg-admin-periodicity" class="input-field">
+                <option value="all">Все периодичности</option>
+                <option value="TO1">Еженедельно (ТО-1)</option>
+                <option value="TO2">Ежемесячно (ТО-2)</option>
+                <option value="TO3">Ежеквартально (ТО-3)</option>
+                <option value="TO4">Ежегодно (ТО-4)</option>
+              </select>
+            </div>
+            <div class="ml-auto">
+              <button type="button" id="regulation-add" class="btn btn-primary">
+                <i data-lucide="plus" class="w-4 h-4"></i>Добавить пункт
+              </button>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-4">
+              <h3 class="text-[14px] font-bold text-slate-900">Справочник регламентных работ ТО</h3>
+              <span class="text-[12px] text-slate-500" id="regulations-count">—</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Код</th>
+                    <th>Система</th>
+                    <th>Наименование проверки</th>
+                    <th>Периодичность</th>
+                    <th>Нормативный параметр</th>
+                    <th>Норм. база</th>
+                    <th>Мин</th>
+                    <th>Активен</th>
+                    <th class="text-right">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="regulations-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <p class="text-[11.5px] leading-relaxed text-slate-500">
+            Нормативные ссылки (СН РК / СТ РК, Правила пожарной безопасности РК) приведены для учебного проекта
+            и подлежат актуализации перед реальной эксплуатацией.
+          </p>
+        </section>
+
+        <!-- ----------------------- ОТЧЁТЫ И ВЫГРУЗКА ------------------------ -->
+        <section id="view-reports" class="hidden space-y-4">
+          <div class="card p-4">
+            <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[repeat(4,minmax(0,170px))_auto]">
+              <div>
+                <label class="field-label" for="report-from">Дата от</label>
+                <input id="report-from" type="date" class="input-field">
+              </div>
+              <div>
+                <label class="field-label" for="report-to">Дата до</label>
+                <input id="report-to" type="date" class="input-field">
+              </div>
+              <div>
+                <label class="field-label" for="report-status">Статус</label>
+                <select id="report-status" class="input-field">
+                  <option value="all">Все статусы</option>
+                  <option value="new">Новая</option>
+                  <option value="in_progress">В работе</option>
+                  <option value="done">Выполнена</option>
+                  <option value="cancelled">Отменена</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="report-system">Система</label>
+                <select id="report-system" class="input-field">
+                  <option value="all">Все системы</option>
+                  <option>СВН</option>
+                  <option>ЛВС</option>
+                  <option>СКУД</option>
+                  <option>ОПС</option>
+                  <option>IT</option>
+                  <option>Комплексный аудит</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="report-build" class="btn btn-primary">
+                  <i data-lucide="file-bar-chart" class="w-4 h-4"></i>Сформировать
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" id="report-csv" class="btn btn-outline btn-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>Экспорт в CSV / Excel
+              </button>
+              <button type="button" id="report-print" class="btn btn-outline btn-sm">
+                <i data-lucide="printer" class="w-4 h-4"></i>Печать акта выполненных работ
+              </button>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="kpi-card">
+              <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Заявок в периоде</div>
+              <div class="mt-2 text-[26px] font-extrabold text-slate-900" id="report-total">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Выполнено</div>
+              <div class="mt-2 text-[26px] font-extrabold text-emerald-600" id="report-done">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Сумма выполненных работ</div>
+              <div class="mt-2 text-[22px] font-extrabold text-slate-900" id="report-done-kzt">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Общая стоимость по заявкам</div>
+              <div class="mt-2 text-[22px] font-extrabold text-slate-900" id="report-total-kzt">—</div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-4">
+              <h3 class="text-[14px] font-bold text-slate-900">Сводный отчёт по заявкам</h3>
+              <span class="text-[12px] text-slate-500" id="report-period">—</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>№ заявки</th>
+                    <th>Создана</th>
+                    <th>Закрыта</th>
+                    <th>Заказчик</th>
+                    <th>БИН</th>
+                    <th>Город</th>
+                    <th>Система</th>
+                    <th>Статус</th>
+                    <th>Инженер</th>
+                    <th class="text-right">Стоимость, KZT</th>
+                  </tr>
+                </thead>
+                <tbody id="report-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ----------------------- НАСТРОЙКИ ПОРТАЛА ------------------------- -->
+        <section id="view-settings" class="hidden space-y-4">
+          <form id="settings-form" class="grid gap-4 xl:grid-cols-2">
+            <div class="card p-5">
+              <h3 class="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+                <i data-lucide="building-2" class="w-4 h-4 text-accent"></i>
+                Реквизиты компании (Республика Казахстан)
+              </h3>
+              <p class="mt-1 text-[12px] text-slate-500">Используются в подвале портала, протоколах осмотра и актах выполненных работ.</p>
+              <div id="settings-fields-company" class="mt-4 grid gap-4 sm:grid-cols-2"></div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="card p-5">
+                <h3 class="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+                  <i data-lucide="alarm-clock" class="w-4 h-4 text-accent"></i>
+                  SLA и режим работы
+                </h3>
+                <div id="settings-fields-sla" class="mt-4 grid gap-4 sm:grid-cols-2"></div>
+              </div>
+
+              <div class="card flex flex-wrap items-center justify-between gap-3 p-5">
+                <p class="max-w-xs text-[12px] leading-relaxed text-slate-500">
+                  Изменения сохраняются в базе данных портала и сразу применяются на публичной витрине.
+                </p>
+                <button type="submit" class="btn btn-primary">
+                  <i data-lucide="save" class="w-4 h-4"></i>Сохранить настройки
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+                  <i data-lucide="users" class="w-4 h-4 text-accent"></i>
+                  Инженеры службы ТО
+                </h3>
+                <p class="mt-1 text-[12px] text-slate-500">Список сотрудников для назначения ответственных по заявкам.</p>
+              </div>
+              <button type="button" id="engineer-add-toggle" class="btn btn-outline btn-sm">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>Добавить инженера
+              </button>
+            </div>
+
+            <form id="engineer-form" class="mt-4 hidden grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+              <div class="lg:col-span-2">
+                <label class="field-label" for="engineer-full-name">ФИО инженера</label>
+                <input id="engineer-full-name" class="input-field" placeholder="Сапаров Ерлан Маратович">
+              </div>
+              <div>
+                <label class="field-label" for="engineer-login">Логин</label>
+                <input id="engineer-login" class="input-field" placeholder="engineer4">
+              </div>
+              <div>
+                <label class="field-label" for="engineer-phone">Телефон</label>
+                <input id="engineer-phone" class="input-field font-mono" placeholder="+7 (701) 000-00-00">
+              </div>
+              <div>
+                <label class="field-label" for="engineer-specialization">Специализация</label>
+                <input id="engineer-specialization" class="input-field" placeholder="СВН / СКУД">
+              </div>
+              <div class="lg:col-span-5 flex justify-end">
+                <button type="submit" class="btn btn-primary btn-sm">
+                  <i data-lucide="check" class="w-4 h-4"></i>Создать сотрудника
+                </button>
+              </div>
+            </form>
+
+            <div class="table-wrap mt-4">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ФИО</th>
+                    <th>Логин</th>
+                    <th>Телефон</th>
+                    <th>Специализация</th>
+                    <th>Статус</th>
+                    <th class="text-right">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="engineers-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================== ВЫДВИЖНАЯ КАРТОЧКА ЗАЯВКИ ==================== -->
+  <div id="request-drawer" class="drawer-layer" aria-hidden="true">
+    <div class="drawer-panel">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="drawer-number" class="font-mono text-[15px] font-bold text-slate-900">—</span>
+            <span id="drawer-status-badge"></span>
+            <span id="drawer-priority-badge"></span>
+          </div>
+          <p class="mt-1 truncate text-[13px] text-slate-600" id="drawer-client">—</p>
+        </div>
+        <button type="button" id="drawer-close" class="btn btn-ghost btn-square" aria-label="Закрыть">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="scrollbar-thin flex-1 space-y-4 overflow-y-auto p-5">
+        <dl id="drawer-details" class="grid gap-3 text-[12.5px] sm:grid-cols-2"></dl>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div class="text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-400">Описание обращения</div>
+          <p class="mt-1.5 text-[13px] leading-relaxed text-slate-700" id="drawer-description">—</p>
+        </div>
+
+        <div id="drawer-attachment"></div>
+
+        <form id="drawer-form" class="space-y-3 border-t border-slate-100 pt-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="field-label" for="drawer-status-select">Статус заявки</label>
+              <select id="drawer-status-select" class="input-field">
+                <option value="new">Новая</option>
+                <option value="in_progress">В работе</option>
+                <option value="done">Выполнена</option>
+                <option value="cancelled">Отменена</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="drawer-engineer">Ответственный инженер</label>
+              <select id="drawer-engineer" class="input-field">
+                <option value="">— не назначен —</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="drawer-cost">Предварительная стоимость работ, ₸</label>
+            <input id="drawer-cost" type="number" min="0" step="1000" class="input-field font-mono" placeholder="0">
+          </div>
+
+          <div>
+            <label class="field-label" for="drawer-comment">Внутренний комментарий диспетчера</label>
+            <textarea id="drawer-comment" rows="3" class="input-field" placeholder="Выезд согласован на 12.11, требуется замена блока питания"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-full">
+            <i data-lucide="save" class="w-4 h-4"></i>Сохранить изменения
+          </button>
+        </form>
+
+        <div>
+          <h4 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-400">История обработки</h4>
+          <ul id="drawer-history" class="timeline mt-3"></ul>
+        </div>
+
+        <div id="drawer-inspections"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== МОДАЛЬНОЕ ОКНО РЕГЛАМЕНТА ==================== -->
+  <div id="regulation-modal" class="modal-layer" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+        <div>
+          <h3 class="text-[17px] font-bold text-slate-900" id="regulation-modal-title">Новый пункт регламента ТО</h3>
+          <p class="mt-1 text-[12px] text-slate-500">Периодичность и нормативные параметры применяются на публичном портале.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-square" data-modal-close aria-label="Закрыть">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="regulation-form" class="grid gap-4 p-5 sm:grid-cols-2">
+        <input type="hidden" id="regulation-id">
+
+        <div>
+          <label class="field-label" for="regulation-code">Код операции</label>
+          <input id="regulation-code" class="input-field font-mono" placeholder="SVN-07" required>
+        </div>
+        <div>
+          <label class="field-label" for="regulation-system">Система</label>
+          <select id="regulation-system" class="input-field">
+            <option>СВН</option>
+            <option>ЛВС</option>
+            <option>СКУД</option>
+            <option>ОПС</option>
+            <option>IT</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="regulation-periodicity">Периодичность</label>
+          <select id="regulation-periodicity" class="input-field">
+            <option value="TO1">Еженедельно (ТО-1)</option>
+            <option value="TO2">Ежемесячно (ТО-2)</option>
+            <option value="TO3">Ежеквартально (ТО-3)</option>
+            <option value="TO4">Ежегодно (ТО-4)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="regulation-duration">Трудозатраты, мин</label>
+          <input id="regulation-duration" type="number" min="5" step="5" class="input-field" value="30">
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="regulation-title">Наименование регламентной проверки</label>
+          <input id="regulation-title" class="input-field" placeholder="Проверка глубины архива СВН" required>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="regulation-normative">Нормативный параметр</label>
+          <input id="regulation-normative" class="input-field" placeholder="Глубина архива не менее 30 суток">
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="regulation-tooling">Инструментарий</label>
+          <input id="regulation-tooling" class="input-field" placeholder="Ноутбук инженера, WEB-интерфейс NVR">
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="field-label" for="regulation-standard">Нормативная база (СН РК / СТ РК)</label>
+          <input id="regulation-standard" class="input-field" placeholder="СН РК 2.02-05-2014">
+        </div>
+
+        <div class="flex items-center gap-2 sm:col-span-2">
+          <input type="checkbox" id="regulation-active" class="h-4 w-4 rounded border-slate-300 text-accent" checked>
+          <label class="text-[13px] font-medium text-slate-700" for="regulation-active">Пункт активен и отображается на портале</label>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4 sm:col-span-2">
+          <button type="button" class="btn btn-outline" data-modal-close>Отмена</button>
+          <button type="submit" class="btn btn-primary" id="regulation-save">
+            <i data-lucide="save" class="w-4 h-4"></i>Сохранить пункт
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Подключение скриптов кабинета -->
+  <script src="/js/i18n.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+services:
+  portal:
+    build: .
+    container_name: init-service-portal
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      # Драйвер SQLite: auto | node:sqlite | better-sqlite3 | sqljs
+      DB_DRIVER: auto
+    volumes:
+      # База данных и загруженные файлы сохраняются между перезапусками
+      - ./data:/app/data
+      - ./public/uploads:/app/public/uploads
+    restart: unless-stopped
